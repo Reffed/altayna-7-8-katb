@@ -237,9 +237,13 @@
       st.cat = st.f.cat.size === 1 ? [...st.f.cat][0] : 'all'; st.line = st.f.line.size === 1 ? [...st.f.line][0] : 'all'; setAbout();
       saveUrl();
     };
-    const redraw = () => { drawSide(); drawGrid(); };
+    // края прокрутки: плавное затухание сверху/снизу, только если там ещё есть пункты
+    const edge = () => { const m = side.scrollHeight - side.clientHeight; side.classList.toggle('kat-up', side.scrollTop > 4); side.classList.toggle('kat-down', m > 4 && side.scrollTop < m - 4); };
+    side.addEventListener('scroll', edge, { passive: true }); addEventListener('resize', edge);
+    new MutationObserver(edge).observe(side, { childList: true });
+    const redraw = () => { drawSide(); drawGrid(); edge(); };
     side.addEventListener('change', e => { const i = e.target.closest('input[data-g]'); if (!i) return; st.f[i.dataset.g][i.checked ? 'add' : 'delete'](i.value); st.shown = PAGE; redraw(); });
-    const open = v => { document.body.classList.toggle('kat-open', v); };
+    const open = v => { document.body.classList.toggle('kat-open', v); if (v) setTimeout(edge, 320); };
     box.addEventListener('click', e => {
       const t = e.target.closest('[data-tile]'), x = e.target.closest('.kat-chipx[data-g]');
       if (t) { st.f.cat.clear(); if (t.dataset.tile !== 'all') st.f.cat.add(t.dataset.tile); st.f.kind.clear(); st.f.line.clear(); st.shown = PAGE; redraw(); return; }
